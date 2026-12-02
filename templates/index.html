@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1a6b44">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>AI Farmer Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">
+</head>
+<body>
+  <div class="desktop-bg">
+    <main class="app-window">
+      <header class="titlebar">
+        <button id="menuBtn" class="icon-btn mobile-only" type="button" title="Open menu & chat history" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20V10"/>
+              <path d="M12 14c-4.5 0-7-2.8-7-6.5C8.8 7.5 12 9.8 12 14Z"/>
+              <path d="M12 11c0-4.2 3.2-6.5 7-6.5 0 3.7-2.5 6.5-7 6.5Z"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>AI Farmer Assistant</h1>
+            <p>Smart Agricultural Companion · English &amp; ಕನ್ನಡ</p>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <span class="status-pill"><span class="pulse"></span>Ready</span>
+          <button id="mobileNewBtn" class="icon-btn mobile-only" type="button" title="New conversation" aria-label="New conversation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+          <button id="clear" class="mac-btn ghost" type="button" title="Clear current conversation">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>
+            </svg>
+            <span class="clear-label">Clear chat</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <div id="drawerBackdrop" class="drawer-backdrop" hidden></div>
+        <aside id="sidebar" class="sidebar">
+          <div class="drawer-head mobile-only">
+            <b>Conversations</b>
+            <button id="closeDrawerBtn" class="icon-btn" type="button" aria-label="Close menu">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+                <path d="M18 6 6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <button id="newChat" class="mac-btn primary full" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+            <span>New conversation</span>
+          </button>
+
+          <div class="sidebar-group history-group">
+            <h3>CHAT HISTORY</h3>
+            <div id="sessionList" class="session-list">
+              <p class="session-empty">No saved chats yet</p>
+            </div>
+          </div>
+
+          <div class="sidebar-group">
+            <h3>SUGGESTED PROMPTS</h3>
+            <button class="suggest" type="button" data-q="How do I prepare soil before sowing paddy?">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 20h20"/><path d="M6 20c0-4 3-7 6-7s6 3 6 7"/><path d="M12 13V4"/><path d="M12 7l3-2"/>
+              </svg>
+              <span>Soil preparation</span>
+            </button>
+            <button class="suggest" type="button" data-q="What are good water management practices for paddy?">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3s6 6.8 6 11a6 6 0 1 1-12 0c0-4.2 6-11 6-11Z"/>
+              </svg>
+              <span>Irrigation tips</span>
+            </button>
+            <button class="suggest" type="button" data-q="How can I manage common pests in tomato?">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 9h8v6a4 4 0 0 1-8 0V9Z"/><path d="M10 9V7a2 2 0 0 1 4 0v2"/><path d="M4 11h4M16 11h4M5 16l3-1M19 16l-3-1"/>
+              </svg>
+              <span>Pest management</span>
+            </button>
+            <button class="suggest" type="button" data-q="Explain organic composting methods.">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 19H4.8a1.8 1.8 0 0 1-1.5-2.7L6 11.5"/><path d="M14 5l-2-3-2 3"/><path d="M17 19h2.2a1.8 1.8 0 0 0 1.5-2.7L18 11.5"/><path d="M8 19h8"/>
+              </svg>
+              <span>Organic farming</span>
+            </button>
+          </div>
+
+          <div class="advisory-card">
+            <div class="advisory-title">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+              </svg>
+              <b>Advisory Note</b>
+            </div>
+            <p>Confirm local crop, dosage, and chemical decisions with a Krishi Vigyan Kendra or agriculture officer.</p>
+          </div>
+        </aside>
+
+        <section class="panel" id="dropZone">
+          <div class="context-banner">
+            <div class="context-copy">
+              <span class="eyebrow">AGRICULTURE · AI · GUIDANCE</span>
+              <h2>Grow better with practical field guidance.</h2>
+              <p>Ask in English or ಕನ್ನಡ, upload crop photos or farm files, or capture directly from your camera.</p>
+            </div>
+            <div class="context-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22V11"/><path d="M12 14c-4 0-7-2.5-7-6 3.5 0 7 2 7 6Z"/><path d="M12 11c0-4 3.5-6 7-6 0 3.5-3 6-7 6Z"/>
+              </svg>
+            </div>
+          </div>
+
+          <div id="messages" class="messages">
+            <div class="msg assistant">
+              <span class="avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20V10"/><path d="M12 14c-4.5 0-7-2.8-7-6.5C8.8 7.5 12 9.8 12 14Z"/><path d="M12 11c0-4.2 3.2-6.5 7-6.5 0 3.7-2.5 6.5-7 6.5Z"/>
+                </svg>
+              </span>
+              <div class="bubble"><strong>Namaste! ನಮಸ್ಕಾರ!</strong><br>I'm your AI Farmer Assistant. Tell me what crop you grow, or share a crop photo or file for guidance.</div>
+            </div>
+          </div>
+
+          <div id="status" class="status"></div>
+          <div class="mobile-chips mobile-only">
+            <button class="chip suggest" type="button" data-q="How do I prepare soil before sowing paddy?">Soil prep</button>
+            <button class="chip suggest" type="button" data-q="What are good water management practices for paddy?">Irrigation</button>
+            <button class="chip suggest" type="button" data-q="How can I manage common pests in tomato?">Pest control</button>
+            <button class="chip suggest" type="button" data-q="Explain organic composting methods.">Composting</button>
+          </div>
+          <div id="previewStrip" class="preview-strip" hidden></div>
+
+          <form id="form" class="composer">
+            <input type="file" id="fileInput" accept="image/*,.pdf,.txt,.csv,.md,.json" multiple hidden>
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+
+            <button type="button" id="attachBtn" class="icon-btn" title="Upload image or file" aria-label="Upload image or file">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
+            </button>
+
+            <button type="button" id="cameraBtn" class="icon-btn" title="Take photo with camera" aria-label="Take photo with camera">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7.5 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5L14.5 4Z"/>
+                <circle cx="12" cy="13" r="3.5"/>
+              </svg>
+            </button>
+
+            <textarea id="input" rows="1" placeholder="Ask about crops, soil, pests, or attach a photo… / ನಿಮ್ಮ ಕೃಷಿ ಪ್ರಶ್ನೆಯನ್ನು ಬರೆಯಿರಿ"></textarea>
+
+            <button type="button" id="mic" class="icon-btn" title="Kannada voice input" aria-label="Kannada voice input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v5"/><path d="M8 22h8"/>
+              </svg>
+            </button>
+
+            <button class="mac-btn primary send" id="send" type="submit">
+              <span>Send</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+              </svg>
+            </button>
+          </form>
+
+          <div class="foot">
+            <span>Enter to send · Shift+Enter for new line · Paste or drop images/files</span>
+            <span>Local SQLite history · Voice &amp; camera depend on browser</span>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div id="cameraModal" class="modal" hidden>
+    <div class="modal-card">
+      <div class="modal-head">
+        <b>Camera Capture</b>
+        <button type="button" id="closeCameraBtn" class="mac-btn ghost">Close</button>
+      </div>
+      <video id="cameraVideo" autoplay playsinline></video>
+      <div class="modal-actions">
+        <button type="button" id="switchCameraBtn" class="mac-btn ghost" hidden>Switch camera</button>
+        <button type="button" id="captureBtn" class="mac-btn primary">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/>
+          </svg>
+          <span>Capture photo</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static',filename='js/app.js') }}"></script>
+</body>
+</html>
