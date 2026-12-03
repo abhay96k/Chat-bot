@@ -1,4 +1,4 @@
-import json, mimetypes, os, sqlite3, uuid
+import json, mimetypes, os, sqlite3, tempfile, uuid
 from datetime import datetime, timezone
 from flask import Flask, render_template, request, jsonify, g, send_from_directory
 from werkzeug.utils import secure_filename
@@ -12,8 +12,8 @@ app=Flask(__name__)
 app.config["SECRET_KEY"]=os.getenv("FLASK_SECRET_KEY","change-this-secret")
 BASE_DIR=os.path.dirname(os.path.abspath(__file__))
 DB=os.getenv("DATABASE_PATH","farmer_chat.db")
-UPLOAD_DIR=os.path.join(BASE_DIR,"uploads")
-os.makedirs(UPLOAD_DIR,exist_ok=True)
+UPLOAD_DIR = os.path.join(tempfile.gettempdir(), "chatbot_uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 GEMINI_API_KEY=os.getenv("GEMINI_API_KEY")
 GEMINI_MODEL=os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite")
