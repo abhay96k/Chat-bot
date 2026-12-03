@@ -163,15 +163,48 @@ function renderPreviews() {
   });
 }
 
-function addFiles(fileList) {
+function compressImageIfNeeded(file) {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.size <= 900 * 1024) {
+    return Promise.resolve(file);
+  }
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => {
+        if (!blob || blob.size >= file.size) {
+          resolve(file);
+          return;
+        }
+        const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+        resolve(new File([blob], baseName + ".jpg", { type: "image/jpeg" }));
+      }, "image/jpeg", 0.84);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
+async function addFiles(fileList) {
   const incoming = Array.from(fileList || []);
-  for (const file of incoming) {
+  for (const rawFile of incoming) {
     if (pendingFiles.length >= 4) {
       statusEl.textContent = "You can attach up to 4 files per message.";
       break;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      statusEl.textContent = file.name + " exceeds 10 MB limit.";
+    const file = await compressImageIfNeeded(rawFile);
+    if (file.size > 4 * 1024 * 1024) {
+      statusEl.textContent = file.name + " exceeds 4 MB limit.";
       continue;
     }
     const previewUrl = file.type.startsWith("image/") ? URL.createObjectURL(file) : null;
@@ -295,8 +328,10 @@ async function ask(text) {
         body: JSON.stringify({ message: text, session })
       });
     }
-    const data = await r.json();
-    if (!r.ok) throw Error(data.error || "Request failed");
+    const raw = await r.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch {}
+    if (!r.ok) throw Error(data.error || ("Request failed (" + r.status + ")"));
     add("assistant", data.answer);
     statusEl.textContent = "";
     loadSessions();

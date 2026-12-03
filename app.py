@@ -8,24 +8,40 @@ from google.genai import types
 from openai import OpenAI
 
 load_dotenv()
-app=Flask(__name__)
-app.config["SECRET_KEY"]=os.getenv("FLASK_SECRET_KEY","change-this-secret")
 BASE_DIR=os.path.dirname(os.path.abspath(__file__))
-DB=os.getenv("DATABASE_PATH","farmer_chat.db")
-UPLOAD_DIR = os.path.join(tempfile.gettempdir(), "chatbot_uploads")
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+app=Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR,"templates"),
+    static_folder=os.path.join(BASE_DIR,"static"),
+)
+app.config["SECRET_KEY"]=os.getenv("FLASK_SECRET_KEY","change-this-secret")
+app.config["MAX_CONTENT_LENGTH"]=4*1024*1024+512*1024
 
-GEMINI_API_KEY=os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL=os.getenv("GEMINI_MODEL","gemini-3.5-flash-lite")
-OPENAI_API_KEY=os.getenv("OPENAI_API_KEY")
-MODEL=os.getenv("OPENAI_MODEL","gpt-4.1-mini")
+def resolve_db_path():
+    custom=(os.getenv("DATABASE_PATH") or "").strip()
+    if os.getenv("VERCEL") or not os.access(BASE_DIR,os.W_OK):
+        if custom and os.path.isabs(custom):
+            return custom
+        return os.path.join(tempfile.gettempdir(),os.path.basename(custom) if custom else "farmer_chat.db")
+    if custom:
+        return custom
+    return os.path.join(BASE_DIR,"farmer_chat.db")
+
+DB=resolve_db_path()
+UPLOAD_DIR=os.path.join(tempfile.gettempdir(),"chatbot_uploads")
+os.makedirs(UPLOAD_DIR,exist_ok=True)
+
+GEMINI_API_KEY=(os.getenv("GEMINI_API_KEY") or "").strip()
+GEMINI_MODEL=(os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
+OPENAI_API_KEY=(os.getenv("OPENAI_API_KEY") or "").strip()
+MODEL=(os.getenv("OPENAI_MODEL") or "gpt-4.1-mini").strip()
 gemini_client=genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
-openai_client=OpenAI() if OPENAI_API_KEY else None
+openai_client=OpenAI(api_key=OPENAI_API_KEY) if OPENAI_API_KEY else None
 
 ALLOWED_EXTS={".jpg",".jpeg",".png",".webp",".gif",".pdf",".txt",".csv",".md",".json"}
 TEXT_EXTS={".txt",".csv",".md",".json"}
 MAX_FILES=4
-MAX_FILE_BYTES=10*1024*1024
+MAX_FILE_BYTES=4*1024*1024
 
 SYSTEM_PROMPT="""You are AI Farmer Assistant, an educational agricultural chatbot.
 Help with crops, soil preparation, irrigation, nutrients, pests, diseases, harvesting
@@ -41,6 +57,8 @@ diagnoses. Weather, soil tests, crop variety and local advice affect recommendat
 
 def db():
     if "db" not in g:
+        if not os.path.exists(DB):
+            init_db()
         g.db=sqlite3.connect(DB); g.db.row_factory=sqlite3.Row
     return g.db
 
@@ -80,9 +98,10 @@ def parse_attachments(files):
         if not raw:
             continue
         if len(raw)>MAX_FILE_BYTES:
-            raise ValueError(f"{orig_name} exceeds the 10 MB limit.")
+            raise ValueError(f"{orig_name} exceeds the 4 MB limit.")
         if not mime or mime=="application/octet-stream":
             mime=mimetypes.guess_type(orig_name)[0] or "application/octet-stream"
+        os.makedirs(UPLOAD_DIR,exist_ok=True)
         stored=f"{uuid.uuid4().hex}{ext}"
         with open(os.path.join(UPLOAD_DIR,stored),"wb") as out:
             out.write(raw)
@@ -97,6 +116,13 @@ def parse_attachments(files):
 
 @app.route("/")
 def index(): return render_template("index.html")
+
+@app.get("/favicon.ico")
+def favicon(): return ("",204)
+
+@app.errorhandler(413)
+def payload_too_large(_err):
+    return jsonify(error="Upload is too large. Keep attachments under 4 MB total."),413
 
 @app.get("/uploads/<path:filename>")
 def uploaded_file(filename):
@@ -194,7 +220,7 @@ def generate_reply(history_rows,msg,attachments=None):
 @app.post("/api/chat")
 def chat():
     if gemini_client is None and openai_client is None:
-        return jsonify(error="AI API key missing. Add GEMINI_API_KEY or OPENAI_API_KEY to your .env file."),503
+        return jsonify(error="AI API key missing. Add GEMINI_API_KEY or OPENAI_API_KEY in environment variables or .env."),503
     if request.content_type and "multipart/form-data" in request.content_type:
         msg=(request.form.get("message") or "").strip()
         key=(request.form.get("session") or "default")[:80]
