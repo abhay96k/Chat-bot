@@ -33,6 +33,7 @@ os.makedirs(UPLOAD_DIR,exist_ok=True)
 
 GEMINI_API_KEY=(os.getenv("GEMINI_API_KEY") or "").strip()
 GEMINI_MODEL=(os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite").strip()
+GEMINI_FALLBACK_MODELS=["gemini-3.5-flash-lite","gemini-3.5-flash","gemini-3.6-flash","gemini-3.1-flash-lite"]
 OPENAI_API_KEY=(os.getenv("OPENAI_API_KEY") or "").strip()
 MODEL=(os.getenv("OPENAI_MODEL") or "gpt-4.1-mini").strip()
 gemini_client=genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
@@ -202,12 +203,22 @@ def generate_reply(history_rows,msg,attachments=None):
             else:
                 user_parts.append(types.Part.from_bytes(data=item["bytes"],mime_type=item["mime"]))
         contents.append(types.Content(role="user",parts=user_parts))
-        result=gemini_client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
-        )
-        return (result.text or "").strip() or "Sorry, please try again."
+        models_to_try=list(dict.fromkeys([GEMINI_MODEL,*GEMINI_FALLBACK_MODELS]))
+        last_exc=None
+        for model_name in models_to_try:
+            try:
+                result=gemini_client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+                )
+                return (result.text or "").strip() or "Sorry, please try again."
+            except Exception as exc:
+                last_exc=exc
+                if getattr(exc,"code",None) in (400,401,403):
+                    raise
+                app.logger.warning("Gemini model %s failed (%s); trying next fallback",model_name,exc)
+        raise last_exc
 
     if attachments:
         raise ValueError("Image and file analysis requires GEMINI_API_KEY in your .env file.")
@@ -246,8 +257,13 @@ def chat():
         answer=generate_reply(old,msg,attachments)
     except ValueError as exc:
         return jsonify(error=str(exc)),400
-    except Exception:
+    except Exception as exc:
         app.logger.exception("AI request failed")
+        code=getattr(exc,"code",None)
+        if code in (429,503):
+            return jsonify(error="AI service is temporarily busy due to high demand. Please try again in a moment."),503
+        if code in (401,403):
+            return jsonify(error="AI API key was rejected. Verify GEMINI_API_KEY / OPENAI_API_KEY and redeploy."),502
         return jsonify(error="AI service failed. Check API key, model access and internet connection."),502
 
     stamp=datetime.now(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")+"Z"
